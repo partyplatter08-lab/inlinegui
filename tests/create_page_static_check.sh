@@ -15,7 +15,8 @@ grep -Fq "{File} = require('../models/file')" "$APP_VIEW"
 grep -Fq "file = new File {" "$APP_VIEW"
 grep -Fq "file.sync {}, (err) =>" "$APP_VIEW"
 grep -Fq "File.collection.add(file)" "$APP_VIEW"
-grep -Fq "source += \"layout: \\\"#{layout}\\\"\\n\"  if layout" "$APP_VIEW"
+grep -Fq "content += \"layout: \\\"#{layout}\\\"\\n\"  if layout" "$APP_VIEW"
+grep -Fq "contentType: 'text/x-markdown'" "$APP_VIEW"
 
 grep -Fq "delete modelOpts.method" "$BASE_MODEL"
 grep -Fq "opts.model.sync modelOpts" "$BASE_MODEL"
@@ -29,5 +30,7 @@ grep -Fq "div '.field.field-layout'" "$INDEX_VIEW"
 grep -Fq "li '.button.button-add-document'" "$INDEX_VIEW"
 
 grep -Fq ".page-add" "$APP_STYLES"
+
+node tests/create_page_payload_check.js
 
 echo "create page static checks passed"

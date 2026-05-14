@@ -418,11 +418,11 @@ class App extends View
 			alert 'Page title, path, and collection are required.'
 			return @
 
-		source = "---\n"
-		source += "title: \"#{title}\"\n"
-		source += "layout: \"#{layout}\"\n"  if layout
-		source += "---\n\n"
-		source += "# #{title}\n"
+		content = "---\n"
+		content += "title: \"#{title}\"\n"
+		content += "layout: \"#{layout}\"\n"  if layout
+		content += "---\n\n"
+		content += "# #{title}\n"
 
 		file = new File {
 			site: @currentSite
@@ -430,7 +430,7 @@ class App extends View
 			relativePath
 			title
 			layout
-			source
+			content
 			contentType: 'text/x-markdown'
 		}
 		file.sync {}, (err) =>
