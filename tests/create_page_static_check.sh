@@ -14,7 +14,10 @@ grep -Fq '@$pageAddLayout.prop('\''disabled'\'', layouts.length <= 1)' "$APP_VIE
 grep -Fq "{File} = require('../models/file')" "$APP_VIEW"
 grep -Fq "file = new File {" "$APP_VIEW"
 grep -Fq "file.sync {}, (err) =>" "$APP_VIEW"
-grep -Fq "File.collection.add(file)" "$APP_VIEW"
+grep -Fq "addFileToCollection: (fileCollection, file) ->" "$APP_VIEW"
+grep -Fq "fileCollection.set('relativePaths', relativePaths)" "$APP_VIEW"
+grep -Fq "fileCollection.get('files')?.add(file)" "$APP_VIEW"
+grep -Fq "@addFileToCollection(fileCollection, file)" "$APP_VIEW"
 grep -Fq "content += \"layout: \\\"#{layout}\\\"\\n\"  if layout" "$APP_VIEW"
 grep -Fq "contentType: 'text/x-markdown'" "$APP_VIEW"
 
@@ -32,5 +35,6 @@ grep -Fq "li '.button.button-add-document'" "$INDEX_VIEW"
 grep -Fq ".page-add" "$APP_STYLES"
 
 node tests/create_page_payload_check.js
+node tests/create_page_collection_check.js
 
 echo "create page static checks passed"

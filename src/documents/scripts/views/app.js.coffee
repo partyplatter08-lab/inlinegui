@@ -387,6 +387,18 @@ class App extends View
 	changePageAddCollection: (e) =>
 		@
 
+	addFileToCollection: (fileCollection, file) ->
+		relativePath = file.get('relativePath')
+		relativePaths = fileCollection.get('relativePaths') or []
+		unless relativePath in relativePaths
+			relativePaths = relativePaths.slice(0)
+			relativePaths.push(relativePath)
+			fileCollection.set('relativePaths', relativePaths)
+
+		File.collection.add(file)
+		fileCollection.get('files')?.add(file)
+		@
+
 	# A "add new document" button was clicked
 	# Show the new document modal
 	clickAddDocument: (e) =>
@@ -438,7 +450,7 @@ class App extends View
 				alert "Could not create page: #{err.message or err}"
 				return
 
-			File.collection.add(file)
+			@addFileToCollection(fileCollection, file)
 			@$pageAddModal.hide()
 			@openApp({
 				site: @currentSite
