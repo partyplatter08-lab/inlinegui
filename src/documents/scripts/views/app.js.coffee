@@ -2,6 +2,7 @@
 $ = window.$
 {View, Route} = require('./base')
 {Site} = require('../models/site')
+{File} = require('../models/file')
 {SiteListItem} = require('./site')
 {FileEditItem, FileListItem} = require('./file')
 {wait, thrower} = require('../util')
@@ -26,6 +27,12 @@ class App extends View
 		'.content-row-file': '$files'
 		'.content-row-site': '$sites'
 		'.page-edit-container': '$pageEditContainer'
+		'.page-add.modal': '$pageAddModal'
+		'.page-add-form': '$pageAddForm'
+		'.page-add .field-title :input': '$pageAddTitle'
+		'.page-add .field-path :input': '$pageAddPath'
+		'.page-add .field-collection :input': '$pageAddCollection'
+		'.page-add .field-layout :input': '$pageAddLayout'
 
 	events:
 		'click .sites .content-cell-name': 'clickSite'
@@ -36,8 +43,16 @@ class App extends View
 		'click .menu .button': 'clickMenuButton'
 		'click .button-login': 'clickLogin'
 		'click .button-add-site': 'clickAddSite'
+		'click .button-add-document': 'clickAddDocument'
+		'keyup .page-add .field-title :input': 'changePageAddTitle'
+		'change .page-add .field-title :input': 'changePageAddTitle'
+		'keyup .page-add .field-path :input': 'changePageAddPath'
+		'change .page-add .field-path :input': 'changePageAddPath'
+		'change .page-add .field-collection :input': 'changePageAddCollection'
 		'submit .site-add-form': 'submitSite'
 		'click .site-add-form .button-cancel': 'submitSiteCancel'
+		'submit .page-add-form': 'submitDocument'
+		'click .page-add-form .button-cancel': 'submitDocumentCancel'
 
 	constructor: ->
 		# Super
@@ -307,6 +322,138 @@ class App extends View
 		@$el.find('.site-add.modal').hide()
 
 		# Chain
+		@
+
+	getPageAddCollections: ->
+		customFileCollections = @currentSite?.get('customFileCollections')
+		collections = []
+		customFileCollections?.each (customFileCollection) ->
+			name = customFileCollection.get('name')
+			collections.push(customFileCollection)  unless name in ['layouts', 'authors']
+		collections.push(@currentFileCollection)  if collections.length is 0 and @currentFileCollection
+		return collections
+
+	getPageAddLayouts: ->
+		return @currentSite?.getCollectionFiles('layouts')?.models or []
+
+	getPageAddSlug: (title) ->
+		slug = (title or '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+		return slug or 'new-page'
+
+	getPageAddDefaultPath: ->
+		title = @$pageAddTitle.val() or ''
+		"#{@getPageAddSlug(title)}.html.md"
+
+	fillPageAddForm: ->
+		collections = @getPageAddCollections()
+		layouts = @getPageAddLayouts()
+
+		@$pageAddCollection.empty()
+		for collection in collections
+			@$pageAddCollection.append $('<option>',
+				text: collection.get('name')
+				value: collection.get('name')
+			)
+		@$pageAddCollection.val(@currentFileCollection?.get('name'))
+		@$pageAddCollection.prop('disabled', collections.length <= 1)
+
+		@$pageAddLayout.empty()
+		for layout in layouts
+			name = layout.get('name') or layout.get('title') or layout.get('relativePath')
+			@$pageAddLayout.append $('<option>',
+				text: name
+				value: name
+			)
+		unless layouts.length
+			@$pageAddLayout.append $('<option>',
+				text: 'None'
+				value: ''
+			)
+		@$pageAddLayout.prop('disabled', layouts.length <= 1)
+
+		@$pageAddTitle.val('')
+		@$pageAddPath.val(@getPageAddDefaultPath())
+		@
+
+	changePageAddTitle: (e) =>
+		return @  if @$pageAddPath.data('userEdited')
+		@$pageAddPath.val(@getPageAddDefaultPath())
+		@
+
+	changePageAddPath: (e) =>
+		@$pageAddPath.data('userEdited', true)
+		@
+
+	changePageAddCollection: (e) =>
+		@
+
+	# A "add new document" button was clicked
+	# Show the new document modal
+	clickAddDocument: (e) =>
+		e.preventDefault()
+		e.stopPropagation()
+
+		unless @currentSite and @currentFileCollection
+			alert 'Open a site before creating a page.'
+			return @
+
+		@$pageAddPath.data('userEdited', false)
+		@fillPageAddForm()
+		@$pageAddModal.show()
+		@$pageAddTitle.focus()
+		@
+
+	submitDocument: (e) =>
+		# Disable click through
+		e.preventDefault()
+		e.stopPropagation()
+
+		title = @$pageAddTitle.val() or ''
+		relativePath = @$pageAddPath.val() or ''
+		collectionName = @$pageAddCollection.val() or @currentFileCollection.get('name')
+		layout = @$pageAddLayout.val() or ''
+		fileCollection = @currentSite.getCollection(collectionName) or @currentFileCollection
+
+		unless title and relativePath and fileCollection
+			alert 'Page title, path, and collection are required.'
+			return @
+
+		source = "---\n"
+		source += "title: \"#{title}\"\n"
+		source += "layout: \"#{layout}\"\n"  if layout
+		source += "---\n\n"
+		source += "# #{title}\n"
+
+		file = new File {
+			site: @currentSite
+			fileCollection
+			relativePath
+			title
+			layout
+			source
+			contentType: 'text/x-markdown'
+		}
+		file.sync {}, (err) =>
+			if err
+				alert "Could not create page: #{err.message or err}"
+				return
+
+			File.collection.add(file)
+			@$pageAddModal.hide()
+			@openApp({
+				site: @currentSite
+				fileCollection
+				file
+			})
+
+		@
+
+	submitDocumentCancel: (e) =>
+		# Disable click through
+		e.preventDefault()
+		e.stopPropagation()
+
+		@$pageAddModal.hide()
 		@
 
 	# Handle login button

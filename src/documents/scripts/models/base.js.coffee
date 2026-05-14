@@ -1,5 +1,6 @@
 # Import
 Backbone = window.Backbone
+_ = window._
 queryEngine = require('query-engine')
 {wait, thrower, extractData, ignoreSync} = require('../util')
 {TaskGroup} = require('taskgroup')
@@ -122,7 +123,9 @@ class Collection extends queryEngine.QueryCollection
 					return next(err)
 
 				# Save
-				opts.model.save opts, (err) =>
+				modelOpts = _.extend({}, opts)
+				delete modelOpts.method
+				opts.model.sync modelOpts, (err) =>
 					# Add
 					return next(err)  if err
 					@add(opts.model)

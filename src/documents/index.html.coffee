@@ -67,6 +67,35 @@ aside '.app', ->
 				button '.button.button-cancel', ->
 					'Cancel'
 
+	section '.page-add.modal.main.show-site', ->
+		header ->
+			span '.title', -> 'Create Page'
+
+		div '.body', ->
+			form '.page-add-form', action:'', method:'PUT', ->
+				div '.field.field-title', ->
+					label -> 'Title'
+					input type:'text', placeholder:'New page', required:'required', ->
+
+				div '.field.field-path', ->
+					label -> 'Path'
+					input type:'text', value:'new-page.html.md', required:'required', ->
+
+				div '.field.field-collection', ->
+					label -> 'Type'
+					select ->
+						option -> 'pages'
+
+				div '.field.field-layout', ->
+					label -> 'Layout'
+					select ->
+						option -> 'default'
+
+				input '.button.button-save', type:'submit', value:'Create'
+
+				button '.button.button-cancel', ->
+					'Cancel'
+
 
 	aside '.site-list-container', -> \
 	section '.site-list.main.show-admin', ->

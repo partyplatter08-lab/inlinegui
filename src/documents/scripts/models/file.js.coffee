@@ -21,6 +21,7 @@ class File extends Model
 		layout: null
 		author: null
 		site: null  # The model of the site this is for
+		fileCollection: null  # The collection this file should be synced through
 
 	constructor: ->
 		@metaAttributes ?= ['title', 'content', 'date', 'author', 'layout']
@@ -39,8 +40,10 @@ class File extends Model
 		site = file.get('site')
 		siteUrl = site.get('url')
 		siteToken = site.get('token')
+		fileCollection = file.get('fileCollection')
+		fileCollectionName = fileCollection?.get?('name') or file.get('collection') or 'database'
 
-		return "#{siteUrl}/restapi/collection/database/#{fileRelativePath}?securityToken=#{siteToken}"
+		return "#{siteUrl}/restapi/collection/#{fileCollectionName}/#{fileRelativePath}?securityToken=#{siteToken}"
 
 	reset: ->
 		data = {}
@@ -52,16 +55,18 @@ class File extends Model
 		@
 
 	toJSON: ->
-		return _.omit(super(), ['site'])
+		return _.omit(super(), ['site', 'fileCollection'])
 
 	parse: ->
 		# Prepare
 		data = super
+		data ?= {}
 
 		# Apply meta directly
-		for own key,value of data.meta
-			data[key] = value
-		delete data.meta
+		if data.meta
+			for own key,value of data.meta
+				data[key] = value
+			delete data.meta
 
 		# Fix date
 		data.date = new Date(data.date)  if data.date
